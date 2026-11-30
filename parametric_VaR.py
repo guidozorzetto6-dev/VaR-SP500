@@ -3,14 +3,14 @@ import numpy as np
 from statistics import NormalDist
 from pre_processing import returns
 
-def normal_para_VaR(a, T, m, v):
+def normal_var(a, T, m, v):
     """Normal VaR (positive loss). a and T: scalars or arrays, with broadcasting."""
     a = np.asarray(a, dtype=float)
     T = np.asarray(T, dtype=float)
     z = np.vectorize(NormalDist().inv_cdf)(a)
     return z * np.sqrt(T * v) - T * m
 
-def normal_para_cVaR(a, T, m, v):
+def normal_cvar(a, T, m, v):
     a = np.asarray(a, dtype=float)
     T = np.asarray(T, dtype=float)
     z = np.vectorize(NormalDist().inv_cdf)(a)          # positive quantile (e.g. 2.326)  np.vectorize(f) applies f to every element of the array
@@ -27,14 +27,14 @@ m_w = returns[-W:].mean()
 v_w = returns[-W:].var(ddof=1)
 
 if __name__ == "__main__":
-    print(f"{normal_para_VaR(0.99, 1, m, v) * 100:.2f}%")
-    print(f"{normal_para_VaR(0.99, 1, m_w, v_w) * 100:.2f}%")
+    print(f"{normal_var(0.99, 1, m, v) * 100:.2f}%")
+    print(f"{normal_var(0.99, 1, m_w, v_w) * 100:.2f}%")
 
-    print(f"{normal_para_cVaR(0.99, 1, m, v) * 100:.2f}%")
-    print(f"{normal_para_cVaR(0.99, 1, m_w, v_w) * 100:.2f}%")
+    print(f"{normal_cvar(0.99, 1, m, v) * 100:.2f}%")
+    print(f"{normal_cvar(0.99, 1, m_w, v_w) * 100:.2f}%")
 
     from plotting import surface, plot_surfaces
     plot_surfaces([
-        (surface(normal_para_VaR, m, v),     "Full sample"),
-        (surface(normal_para_VaR, m_w, v_w), f"Last {W} observations"),
+        (surface(normal_var, m, v),     "Full sample"),
+        (surface(normal_var, m_w, v_w), f"Last {W} observations"),
     ], title="Parametric (normal) VaR Surface - S&P 500")

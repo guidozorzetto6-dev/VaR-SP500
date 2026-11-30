@@ -1,20 +1,20 @@
 import pandas as pd
 from pre_processing import returns
 from historical_VaR import VaR as historical_VaR
-from parametric_VaR import normal_para_VaR, W
+from parametric_VaR import normal_var, W
 
 levels = [0.95, 0.99]    # confidence levels
 horizons = [1, 10]       # time horizons (days)
 samples = {"Full sample": returns, f"Last {W} days": returns[-W:]}
 
 # Same signature for both methods: (sample, a, T) -> VaR as a positive loss
-def historical_var(sample, a, T):
+def historical_from_sample(sample, a, T):
     return float(historical_VaR(a, T, sample))
 
-def normal_var(sample, a, T):
-    return float(normal_para_VaR(a, T, sample.mean(), sample.var(ddof=1)))
+def normal_from_sample(sample, a, T):
+    return float(normal_var(a, T, sample.mean(), sample.var(ddof=1)))
 
-methods = {"Historical": historical_var, "Normal": normal_var}
+methods = {"Historical": historical_from_sample, "Normal": normal_from_sample}
 
 
 def var_table():

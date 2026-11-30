@@ -1,12 +1,12 @@
 import numpy as np
 import math
 from pre_processing import returns
-from parametric_VaR import normal_para_VaR
+from parametric_VaR import normal_var
 
 def xlogy(k, y): #return 0 when the log can't be calculated
-        return 0.0 if k == 0 else k * math.log(y)
+    return 0.0 if k == 0 else k * math.log(y)
 
-def Christoffersen_test(I,a): #a confidence level and I sequence of exceptions (0,0,1,0,1,1...)
+def christoffersen_test(I,a): #a confidence level and I sequence of exceptions (0,0,1,0,1,1...)
     I = np.asarray(I, dtype=int)
     n = len(I)          # number of observations
     x = int(np.sum(I))  # number of observed exceptions
@@ -41,8 +41,7 @@ def Christoffersen_test(I,a): #a confidence level and I sequence of exceptions (
 
         # ---------- 3. Conditional coverage ----------
         LR_cc = LR_uc + LR_ind
-        pval_cc = math.exp(-max(LR_cc, 0.0) / 2)
-                     # chi2 with 2 degrees of freedom
+        pval_cc = math.exp(-max(LR_cc, 0.0) / 2)                   # chi2 with 2 degrees of freedom
 
     return {"n": n, "violations": x, "expected": p * n,
             "LR_uc": LR_uc, "pval_uc": pval_uc,
@@ -74,6 +73,19 @@ def berkowitz_conditional(z):
     pval = math.erfc(math.sqrt(LR / 2)) + math.sqrt(2 * LR / math.pi) * math.exp(-LR / 2)
     return {"c": c, "rho": rho, "sigma2": sigma2, "L0": L0, "L1": L1, "LR": LR, "pval": pval}
 
+def results_table(cf, bk):
+    """Christoffersen (cf) and Berkowitz (bk) results as a readable table."""
+    rows = [
+        ("Christoffersen: unconditional coverage", cf["LR_uc"], cf["pval_uc"]),
+        ("Christoffersen: independence",           cf["LR_ind"], cf["pval_ind"]),
+        ("Christoffersen: conditional coverage",   cf["LR_cc"], cf["pval_cc"]),
+        (f"Berkowitz (AR(1): rho = {bk['rho']:.2f}, sigma2 = {bk['sigma2']:.2f})", bk["LR"], bk["pval"]),
+    ]
+    w = max(len(name) for name, _, _ in rows)
+    lines = [f"{'Test':<{w}}  {'LR stat':>8}  {'p-value':>8}", "-" * (w + 20)]
+    lines += [f"{name:<{w}}  {lr:>8.2f}  {p:>8.1e}" for name, lr, p in rows]
+    return "\n".join(lines)
+
 #compute the 0/1 exceedance series and the standardised returns
 #For each day t, starting from the 501st:
 #take the previous 500 returns (days t − 500 … t − 1);
@@ -90,15 +102,18 @@ if __name__ == "__main__":
         window = returns[t-W : t]
         m = window.mean()
         v = window.var(ddof=1)
-        VaR_t = normal_para_VaR(a, 1, m, v)
+        VaR_t = normal_var(a, 1, m, v)
         if returns[t] < -VaR_t:
             I[t - W] = 1
         z[t - W] = (returns[t] - m) / np.sqrt(v)          # standardised return
 
-    print(len(I), I.sum(), I.mean())
-
     # Christoffersen: unconditional coverage, independence, conditional coverage
-    print(Christoffersen_test(I, a))
-
+    cf = christoffersen_test(I, a)
     # Berkowitz: test on the whole z series
-    print(berkowitz_conditional(z))
+    bk = berkowitz_conditional(z)
+
+    print(f"Backtest: normal VaR {a:.0%}, 1 day, {W}-day rolling window\n")
+    print(f"Days tested:          {cf['n']}")
+    print(f"Observed exceptions:  {cf['violations']} ({cf['violations'] / cf['n']:.2%})")
+    print(f"Expected exceptions:  {cf['expected']:.1f} ({1 - a:.2%})\n")
+    print(results_table(cf, bk))

@@ -11,7 +11,7 @@ Data: daily closing prices of the S&P 500 from 21/11/2016 to 19/11/2026 (2512 re
 | `pre_processing.py` | Reads `SP500.csv` and computes daily simple returns |
 | `historical_VaR.py` | Historical T-day VaR and ES (cumulative returns over overlapping windows) |
 | `parametric_VaR.py` | VaR and ES assuming normally distributed returns, with √T scaling |
-| `comparision.py` | Comparison table, historical vs normal (95%/99%, 1 and 10 days) |
+| `comparison.py` | Comparison table, historical vs normal (95%/99%, 1 and 10 days) |
 | `plotting.py` | 3D VaR surfaces as confidence (90–99.9%) and horizon (1–30 days) vary |
 | `backtesting.py` | Backtest on a 500-day rolling window: Christoffersen and Berkowitz tests |
 
@@ -24,7 +24,7 @@ pip install -r requirements.txt
 The scripts must be run **from the project folder**, because `SP500.csv` is read with a relative path:
 
 ```bash
-python comparision.py     # historical vs normal VaR table
+python comparison.py     # historical vs normal VaR table
 python plotting.py        # 3D VaR surfaces
 python backtesting.py     # Christoffersen and Berkowitz tests
 ```
