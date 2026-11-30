@@ -1,42 +1,42 @@
 import pandas as pd
-from pre_processing import ritorni
+from pre_processing import returns
 from historical_VaR import VaR as historical_VaR
 from parametric_VaR import normal_para_VaR, W
 
-livelli = [0.95, 0.99]   # livelli di confidenza
-orizzonti = [1, 10]      # orizzonti temporali (giorni)
-campioni = {"Campione intero": ritorni, f"Ultimi {W} giorni": ritorni[-W:]}
+levels = [0.95, 0.99]    # confidence levels
+horizons = [1, 10]       # time horizons (days)
+samples = {"Full sample": returns, f"Last {W} days": returns[-W:]}
 
-# Stessa firma per entrambi i metodi: (campione, a, T) -> VaR come perdita positiva
-def var_storico(campione, a, T):
-    return float(historical_VaR(a, T, campione))
+# Same signature for both methods: (sample, a, T) -> VaR as a positive loss
+def historical_var(sample, a, T):
+    return float(historical_VaR(a, T, sample))
 
-def var_normale(campione, a, T):
-    return float(normal_para_VaR(a, T, campione.mean(), campione.var(ddof=1)))
+def normal_var(sample, a, T):
+    return float(normal_para_VaR(a, T, sample.mean(), sample.var(ddof=1)))
 
-metodi = {"Storico": var_storico, "Normale": var_normale}
+methods = {"Historical": historical_var, "Normal": normal_var}
 
 
-def tabella_var():
-    """VaR in % per campione x metodo (righe) e confidenza x orizzonte (colonne)."""
-    righe, valori = [], []
-    for nome_c, camp in campioni.items():
-        per_metodo = {}
-        for nome_m, f in metodi.items():
-            per_metodo[nome_m] = [f(camp, a, T) * 100 for a in livelli for T in orizzonti]
-            righe.append((nome_c, nome_m))
-            valori.append(per_metodo[nome_m])
-        # differenza > 0: lo storico e' piu' prudente della normale
-        righe.append((nome_c, "Storico - Normale"))
-        valori.append([s - n for s, n in zip(per_metodo["Storico"], per_metodo["Normale"])])
+def var_table():
+    """VaR in % by sample x method (rows) and confidence x horizon (columns)."""
+    rows, values = [], []
+    for sample_name, smp in samples.items():
+        by_method = {}
+        for method_name, f in methods.items():
+            by_method[method_name] = [f(smp, a, T) * 100 for a in levels for T in horizons]
+            rows.append((sample_name, method_name))
+            values.append(by_method[method_name])
+        # difference > 0: the historical VaR is more conservative than the normal one
+        rows.append((sample_name, "Historical - Normal"))
+        values.append([h - n for h, n in zip(by_method["Historical"], by_method["Normal"])])
 
-    colonne = pd.MultiIndex.from_product(
-        [[f"{a:.0%}" for a in livelli], [f"{T}g" for T in orizzonti]],
-        names=["Confidenza", "Orizzonte"])
-    indice = pd.MultiIndex.from_tuples(righe, names=["Campione", "Metodo"])
-    return pd.DataFrame(valori, index=indice, columns=colonne)
+    columns = pd.MultiIndex.from_product(
+        [[f"{a:.0%}" for a in levels], [f"{T}d" for T in horizons]],
+        names=["Confidence", "Horizon"])
+    index = pd.MultiIndex.from_tuples(rows, names=["Sample", "Method"])
+    return pd.DataFrame(values, index=index, columns=columns)
 
 
 if __name__ == "__main__":
-    print("VaR S&P 500 (%): storico vs parametrico normale\n")
-    print(tabella_var().round(2).to_string())
+    print("S&P 500 VaR (%): historical vs parametric normal\n")
+    print(var_table().round(2).to_string())

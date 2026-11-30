@@ -1,63 +1,63 @@
 import numpy as np
 import matplotlib.pyplot as plt
 
-# Griglia comune per tutte le superfici VaR
-livelli_confidenza = np.linspace(0.90, 0.999, 50)
-orizzonti_T = np.arange(1, 31)
+# Common grid for all VaR surfaces
+confidence_levels = np.linspace(0.90, 0.999, 50)
+horizons_T = np.arange(1, 31)
 
-# Griglia 2D: X = confidenza (%), Y = orizzonte T  ->  shape (30, 50)
-X, Y = np.meshgrid(livelli_confidenza * 100, orizzonti_T)
+# 2D grid: X = confidence (%), Y = horizon T  ->  shape (30, 50)
+X, Y = np.meshgrid(confidence_levels * 100, horizons_T)
 
 
 def surface(f, *args):
-    """Z[i, j] = f(livelli[j], T[i], *args) in %, shape (30, 50).
-    f prende un array di confidenze e un T intero (vale sia per lo storico sia per il parametrico)."""
-    return np.array([f(livelli_confidenza, T, *args) for T in orizzonti_T]) * 100
+    """Z[i, j] = f(levels[j], T[i], *args) in %, shape (30, 50).
+    f takes an array of confidence levels and an integer T (works for both the historical and the parametric VaR)."""
+    return np.array([f(confidence_levels, T, *args) for T in horizons_T]) * 100
 
 
-def plot_surfaces(superfici, titolo=None, cmap="viridis", ncols=None, stessa_scala=True):
-    """superfici: lista di (Z, sottotitolo). Un grafico 3D per ciascuna, su una griglia di subplot.
-    stessa_scala=True usa lo stesso asse z e gli stessi colori, per confrontare le superfici."""
-    n = len(superfici)
+def plot_surfaces(surfaces, title=None, cmap="viridis", ncols=None, same_scale=True):
+    """surfaces: list of (Z, subtitle). One 3D plot for each, on a grid of subplots.
+    same_scale=True uses the same z axis and the same colours, to compare the surfaces."""
+    n = len(surfaces)
     ncols = ncols or n
-    nrows = -(-n // ncols)                                  # divisione arrotondata per eccesso
-    zmax = max(Z.max() for Z, _ in superfici)
+    nrows = -(-n // ncols)                                  # ceiling division
+    zmax = max(Z.max() for Z, _ in surfaces)
 
     fig = plt.figure(figsize=(7 * ncols, 6 * nrows))
-    for k, (Z, sottotitolo) in enumerate(superfici, 1):
+    for k, (Z, subtitle) in enumerate(surfaces, 1):
         assert Z.shape == X.shape
         ax = fig.add_subplot(nrows, ncols, k, projection="3d")
-        scala = dict(vmin=0, vmax=zmax) if stessa_scala else {}
-        sup = ax.plot_surface(X, Y, Z, cmap=cmap, edgecolor="none", alpha=0.9, **scala)
-        ax.set_title(sottotitolo)
-        ax.set_xlabel("Confidenza (%)", labelpad=10)
-        ax.set_ylabel("Orizzonte T (giorni)", labelpad=10)
+        scale = dict(vmin=0, vmax=zmax) if same_scale else {}
+        surf = ax.plot_surface(X, Y, Z, cmap=cmap, edgecolor="none", alpha=0.9, **scale)
+        ax.set_title(subtitle)
+        ax.set_xlabel("Confidence (%)", labelpad=10)
+        ax.set_ylabel("Horizon T (days)", labelpad=10)
         ax.set_zlabel("VaR (%)", labelpad=10)
-        if stessa_scala:
+        if same_scale:
             ax.set_zlim(0, zmax)
         else:
-            fig.colorbar(sup, ax=ax, shrink=0.5, aspect=10, pad=0.12, label="Perdita potenziale (%)")
-        ax.view_init(elev=25, azim=-135)                    # inquadratura che mostra meglio la curva
+            fig.colorbar(surf, ax=ax, shrink=0.5, aspect=10, pad=0.12, label="Potential loss (%)")
+        ax.view_init(elev=25, azim=-135)                    # viewing angle that best shows the curve
 
-    if titolo:
-        fig.suptitle(titolo, fontsize=14)
+    if title:
+        fig.suptitle(title, fontsize=14)
     plt.tight_layout()
-    if stessa_scala:
-        # scala unica -> una sola barra dei colori per tutta la figura
+    if same_scale:
+        # single scale -> one colour bar for the whole figure
         fig.subplots_adjust(right=0.88)
-        fig.colorbar(sup, cax=fig.add_axes([0.91, 0.25, 0.015, 0.5]), label="Perdita potenziale (%)")
+        fig.colorbar(surf, cax=fig.add_axes([0.91, 0.25, 0.015, 0.5]), label="Potential loss (%)")
     plt.show()
 
 
 if __name__ == "__main__":
-    # Confronto: storico vs parametrico normale, campione intero vs ultime W osservazioni
-    from pre_processing import ritorni
+    # Comparison: historical vs parametric normal, full sample vs last W observations
+    from pre_processing import returns
     from historical_VaR import VaR
     from parametric_VaR import normal_para_VaR, m, v, m_w, v_w, W
 
     plot_surfaces([
-        (surface(VaR, ritorni),             "Storico - campione intero"),
-        (surface(VaR, ritorni[-W:]),        f"Storico - ultime {W} osservazioni"),
-        (surface(normal_para_VaR, m, v),     "Normale - campione intero"),
-        (surface(normal_para_VaR, m_w, v_w), f"Normale - ultime {W} osservazioni"),
-    ], titolo="VaR Surface - S&P 500", ncols=2)
+        (surface(VaR, returns),              "Historical - full sample"),
+        (surface(VaR, returns[-W:]),         f"Historical - last {W} observations"),
+        (surface(normal_para_VaR, m, v),     "Normal - full sample"),
+        (surface(normal_para_VaR, m_w, v_w), f"Normal - last {W} observations"),
+    ], title="VaR Surface - S&P 500", ncols=2)

@@ -3,29 +3,17 @@ import csv
 from datetime import datetime
 import numpy as np
 
-prezzi = []
-# Apre il file e lo legge per creare un dizionario {dat:2022/22/3, Close: 22345}
+prices = []
+# Open the file and read each row as a dictionary {Date: 2022/22/3, Close: 22345}
 with open('SP500.csv', mode='r', encoding='utf-8') as file:
-    lettore = csv.DictReader(file, delimiter=',')
-    for r in lettore: # Salta eventuali righe vuote o con valori mancanti
-        if not r['Close'].strip(): 
+    reader = csv.DictReader(file, delimiter=',')
+    for r in reader: # Skip any empty rows or rows with missing values
+        if not r['Close'].strip():
             continue
-        prezzi.append(float(r['Close']))
+        prices.append(float(r['Close']))
 
-#calcolare i ritorni
-p = np.array(prezzi)
+#compute the returns
+p = np.array(prices)
 
-# np.diff(p) calcola automaticamente (oggi - ieri) per tutti i giorni
-ritorni = np.diff(p) / p[:-1]
-
-p_cVaR = sor
-
-
-   
-
-
-
-
-
-
- 
+# np.diff(p) automatically computes (today - yesterday) for every day
+returns = np.diff(p) / p[:-1]
