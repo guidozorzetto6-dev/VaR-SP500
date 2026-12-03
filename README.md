@@ -96,7 +96,5 @@ Main findings:
 ## References
 
 - Dowd, K. (2005). *Measuring Market Risk*, 2nd ed. Wiley.
-- Christoffersen, P. (1998). Evaluating Interval Forecasts. *International Economic Review*, 39(4), 841–862.
-- Berkowitz, J. (2001). Testing Density Forecasts, With Applications to Risk Management. *Journal of Business & Economic Statistics*, 19(4), 465–474.
 - Engle, R. (2002). Dynamic Conditional Correlation: A Simple Class of Multivariate GARCH Models. *Journal of Business & Economic Statistics*, 20(3), 339–350.
-- J.P. Morgan/Reuters (1996). *RiskMetrics – Technical Document*, 4th ed.
+
