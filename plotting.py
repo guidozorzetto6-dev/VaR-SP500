@@ -51,13 +51,13 @@ def plot_surfaces(surfaces, title=None, cmap="viridis", ncols=None, same_scale=T
 
 if __name__ == "__main__":
     # Comparison: historical vs parametric normal, full sample vs last W observations
-    from pre_processing import returns
+    from pre_processing import r_p
     from historical_VaR import VaR
     from parametric_VaR import normal_var, m, v, m_w, v_w, W
 
     plot_surfaces([
-        (surface(VaR, returns),              "Historical - full sample"),
-        (surface(VaR, returns[-W:]),         f"Historical - last {W} observations"),
+        (surface(VaR, r_p),                  "Historical - full sample"),
+        (surface(VaR, r_p[-W:]),             f"Historical - last {W} observations"),
         (surface(normal_var, m, v),          "Normal - full sample"),
         (surface(normal_var, m_w, v_w),      f"Normal - last {W} observations"),
-    ], title="VaR Surface - S&P 500", ncols=2)
+    ], title="VaR Surface - 50/50 S&P 500 / TLT portfolio", ncols=2)

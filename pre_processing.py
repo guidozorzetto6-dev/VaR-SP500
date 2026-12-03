@@ -1,19 +1,25 @@
-#import the S&P time series
-import csv
-from datetime import datetime
+# Load the S&P 500 and TLT price series, align them on common dates and build the portfolio returns
+from pathlib import Path
 import numpy as np
+import pandas as pd
 
-prices = []
-# Open the file and read each row as a dictionary {Date: 2022/22/3, Close: 22345}
-with open('SP500.csv', mode='r', encoding='utf-8') as file:
-    reader = csv.DictReader(file, delimiter=',')
-    for r in reader: # Skip any empty rows or rows with missing values
-        if not r['Close'].strip():
-            continue
-        prices.append(float(r['Close']))
+DATA_DIR = Path(__file__).resolve().parent     # the CSV files are next to this script
 
-#compute the returns
-p = np.array(prices)
+# S&P 500 from FRED: holidays appear as rows with an empty Close
+sp500 = pd.read_csv(DATA_DIR / 'SP500.csv', parse_dates=['observation_date'], index_col='observation_date')['Close']
+# TLT adjusted close from Yahoo Finance
+tlt = pd.read_csv(DATA_DIR / 'TLT.csv', parse_dates=['Date'], index_col='Date')['Adj Close']
 
-# np.diff(p) automatically computes (today - yesterday) for every day
-returns = np.diff(p) / p[:-1]
+# Keep only the dates where both series have a price (drops empty rows and mismatched days)
+prices = pd.concat({'SP500': sp500, 'TLT': tlt}, axis=1, join='inner').dropna()
+dates = prices.index
+
+# Simple returns: (today - yesterday) / yesterday
+all_returns = prices.pct_change().dropna()
+
+returns = all_returns['SP500'].to_numpy()      # S&P 500 returns
+tlt_returns = all_returns['TLT'].to_numpy()    # TLT returns, aligned on the same dates
+
+# Portfolio rebalanced daily to constant weights (S&P 500, TLT)
+w = np.array([0.5, 0.5])
+r_p = w[0] * returns + w[1] * tlt_returns
